@@ -164,7 +164,7 @@ No PC do balcão. Na bancada, é o Mac mini a fazer de balcão.
 3. No **balcão**, cria uma comanda em modo teste e vê-a aparecer na **cozinha**, em tempo real.
 4. **Imprime o talão.**
 5. Em **Sistema → Moloni**, confirma que a ligação está viva.
-6. Em **Sistema → Impressora**, a parte **Etiquetas** diz «Pronta (rolo 62red)». Com a impressora de etiquetas
+6. Em **Sistema → Impressora**, a parte **Etiquetas** diz «Pronta (rolo 29)» (o `etiquetas_rolo` do `vars.yml`). Com a impressora de etiquetas
    desligada, diz «sem impressora na USB», e o resto da app funciona na mesma.
 7. No Terminal, na pasta `ansible/`:
 
@@ -207,7 +207,9 @@ Para ver uma mudança a funcionar antes de a juntar à `main`. Só no servidor d
    ```
 
    Se a versão oficial for de antes da melhoria 7 da app (a `v0.1.0` é), não tem a imagem das etiquetas. Junta
-   `-e etiquetas_ativa=false`, senão o deploy recusa antes de mexer em nada.
+   `-e etiquetas_ativa=false`, senão o deploy recusa antes de mexer em nada. Se for da melhoria 7 mas de antes do
+   rolo de 29 mm (P5), o programa das etiquetas não conhece o `etiquetas_rolo: 29` e não arranca: junta
+   `-e etiquetas_rolo=62red`, senão a troca falha e volta sozinha à versão que estava.
 
 Os dois deploys são trocas normais, com a cópia da base de dados e a reposição automática.
 

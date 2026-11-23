@@ -174,4 +174,8 @@ O P4 não depende do servidor. O P5 precisa das tags do P4 e do Docker do P2, pa
   o rolo em `etiquetas_rolo`. O deploy conta com a imagem e o serviço novos, recusa logo uma versão sem a imagem (usar
   `-e etiquetas_ativa=false`) e arranca com `remove_orphans`. O plano é o `docs/enhancements/enh_7/planos/P3-infra.md`
   do repositório da app.
+- **2026-11-23, melhoria 7 da app, P5 (a fita de 29 mm, DK-22211):** o `etiquetas_rolo` passa de `62red` a `29`. Só
+  as versões da app com o P5 conhecem esse rolo; numa anterior, o programa das etiquetas não arranca, e a troca falha e
+  volta sozinha (usar `-e etiquetas_rolo=62red`). O plano é o `docs/enhancements/enh_7/planos/P5-rolo-29mm.md` do
+  repositório da app.
 
