@@ -1,4 +1,4 @@
-# Base mínima do servidor (P2, versão 1).
+# Base mínima do servidor (P2, versão 1; P10, versão 2: Tailscale e as chaves dos dois Macs).
 #
 # Correr sempre primeiro com --check --diff, a partir da pasta ansible/:
 #   ansible-playbook playbooks/base.yml --check --diff
@@ -153,6 +153,70 @@
         - /opt/daciaramella/anterior
         - /opt/daciaramella/caddy
         - /opt/daciaramella/releases
+
+    # --- Versão 2 (P10): Tailscale e as chaves dos dois Macs ---
+
+    # Os dois Macs fazem as mesmas coisas, e o servidor só aceita chaves. As chaves públicas estão em ansible/chaves/.
+    # Só acrescenta (exclusive: false): uma chave que lá esteja e não esteja aqui fica. Para tirar uma, state: absent.
+    - name: Chaves SSH dos dois Macs
+      ansible.posix.authorized_key:
+        user: "{{ ansible_user }}"
+        key: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../chaves/' ~ item ~ '.pub') }}"
+        state: present
+        exclusive: false
+      loop:
+        - mac-mini
+        - macbook-pro
+
+    # O deb822_repository precisa do python3-debian no servidor.
+    - name: python3-debian, para o repositório da Tailscale
+      ansible.builtin.apt:
+        name: python3-debian
+        state: present
+        install_recommends: false
+      register: python_debian
+
+    # A chave de assinatura vai dentro do .sources, tirada do Git (chaves/tailscale-apt.asc), e não descarregada a cada
+    # corrida. Impressão digital: 2596 A99E AAB3 3821 893C 0A79 458C A832 957F 5868 (Tailscale Inc., confirmada a 27/11).
+    # Em --check, se o python3-debian ainda está por instalar, o módulo não corre: salta-se.
+    - name: Repositório apt da Tailscale
+      ansible.builtin.deb822_repository:
+        name: tailscale
+        types: deb
+        uris: https://pkgs.tailscale.com/stable/ubuntu
+        suites: "{{ ansible_facts['distribution_release'] }}"
+        components: main
+        signed_by: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../chaves/tailscale-apt.asc') }}"
+      register: tailscale_repo
+      when: not (ansible_check_mode and python_debian is changed)
+
+    # Em --check, se o repositório é novo, o apt ainda não conhece o pacote: salta-se.
+    - name: Tailscale instalado
+      ansible.builtin.apt:
+        name: tailscale
+        state: present
+        update_cache: true
+      register: tailscale_pacote
+      when: not (ansible_check_mode and (python_debian is changed or tailscale_repo is changed))
+
+    # O tailnet faz-se à mão, uma vez (P10, passo 4): sudo tailscale up --advertise-tags=tag:loja --accept-dns=false
+    - name: Tailscale ativo e a arrancar com o servidor
+      ansible.builtin.systemd_service:
+        name: tailscaled
+        state: started
+        enabled: true
+      when: not (ansible_check_mode and (python_debian is changed or tailscale_repo is changed or tailscale_pacote is changed))
+
+    # A 443 não precisa de regra: o Docker passa por cima do ufw. Quem a guarda é a política do tailnet
+    # (infra/tailscale/politica.hujson). A regra da rede da loja (acima) fica, como reserva.
+    - name: ufw deixa entrar o SSH pelo Tailscale
+      community.general.ufw:
+        rule: allow
+        direction: in
+        interface: tailscale0
+        port: "22"
+        proto: tcp
+        comment: SSH tailscale
 
   handlers:
     - name: Recarregar o SSH
