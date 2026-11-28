@@ -1,0 +1,34 @@
+// Política do tailnet (consola do Tailscale → Access controls), fase 1, P10.
+//
+// Cópia da que está na consola, como o hex-loja.rsc é do router. Quem manda é a consola:
+// uma mudança faz-se lá e aqui, no mesmo dia.
+//
+// Decidido pelo dono a 27/11/2026: os aparelhos do dono falam todos entre si, e o servidor
+// (tag:loja) só escuta, na 22 (SSH) e na 443 (a app). O servidor não abre ligações para nada.
+{
+	// A etiqueta do servidor. Só um administrador do tailnet (o dono) a pode dar a um aparelho.
+	"tagOwners": {
+		"tag:loja": ["autogroup:admin"],
+	},
+
+	"grants": [
+		// Os aparelhos do dono falam todos entre si.
+		// O servidor fica de fora: um aparelho com etiqueta não conta como "self".
+		{
+			"src": ["autogroup:member"],
+			"dst": ["autogroup:self"],
+			"ip":  ["*"],
+		},
+
+		// Os aparelhos do dono chegam ao servidor só na 22 (SSH) e na 443 (a app).
+		// A 443 é guardada aqui, e não no ufw: o Docker passa por cima do ufw nas portas que publica.
+		{
+			"src": ["autogroup:member"],
+			"dst": ["tag:loja"],
+			"ip":  ["tcp:22", "tcp:443"],
+		},
+	],
+
+	// Nenhuma regra parte de tag:loja: o servidor não abre ligações para nada do tailnet.
+	// Sem bloco "ssh": o Tailscale SSH não se usa (o servidor usa o OpenSSH, com as chaves).
+}

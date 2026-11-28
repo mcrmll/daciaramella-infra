@@ -157,14 +157,14 @@ O Tailscale no servidor é o único canal de manutenção, e a aplicação é se
 **Tailscale**
 
 - Instalado só no servidor. Decidido.
-- Operado a partir do Mac mini, na Suíça, só para manutenção (SSH e deploy). A app não se acede pelo Tailscale. Decidido.
+- Operado a partir dos dois Macs, na Suíça: o Mac mini e o MacBook Pro fazem as mesmas coisas (SSH, build, Ansible e deploy) e abrem também a app pelo Tailscale. Decidido a 27 nov 2026 ([fase 1, P10](planning/fase_1/planos/P10-tailscale.md)); até aí, era só o Mac mini e só para manutenção.
 - Ligação direta: o tailscaled pode sair em UDP para qualquer IP, mais TCP 443. Proposto. A [documentação da Tailscale](https://tailscale.com/docs/reference/faq/firewall-ports) avisa que enumerar os relays permitidos acaba por partir a conectividade.
-- ACL de folha: o servidor tem uma tag própria, só o dono lhe chega por SSH, e o servidor não inicia ligações para nada do tailnet. Proposto. Protege as máquinas de casa se o servidor da loja for comprometido.
+- ACL de folha: o servidor tem uma tag própria (`tag:loja`), os aparelhos do dono chegam-lhe só na 22 (SSH) e na 443 (a app), e o servidor não inicia ligações para nada do tailnet. Os aparelhos do dono falam todos entre si. Decidido a 27 nov 2026 (P10). Protege as máquinas de casa se o servidor da loja for comprometido.
 
 **HTTPS e nome interno**
 
 - HTTPS com nome de DNS interno. Decidido. Nada configurado ainda.
-- Nome: `app.figaro.local`, definido só como registo estático no router, que responde sem internet. Só a rede da loja acede à app; os Macs não. Não há DNS público. Decidido a 18 out 2026 ([fase 1, P3](planning/fase_1/planos/P3-nome-local.md)).
+- Nome: `app.figaro.local`, definido só como registo estático no router, que responde sem internet. Não há DNS público. Decidido a 18 out 2026 ([fase 1, P3](planning/fase_1/planos/P3-nome-local.md)). Na loja, os PCs chegam à app pelo router; os dois Macs chegam pelo Tailscale, com uma linha no `/etc/hosts` que aponta o nome para o IP Tailscale do servidor. Decidido a 27 nov 2026 (P10); até aí, os Macs não acediam à app.
 - Certificado: Caddy à frente da aplicação, com a sua CA interna, sem depender da internet. Proposto.
 - O certificado raiz do Caddy instala-se uma vez no Windows do balcão e da cozinha.
 - A pasta de dados do Caddy é um volume persistente e entra no backup. Se se perder, o Caddy gera outra raiz e é preciso reinstalá-la nos dois PCs.
@@ -197,7 +197,7 @@ A aplicação corre em Docker Compose com três serviços, e o deploy é feito s
 **CI e deploy**
 
 - Repositório privado no GitHub, sem nada no Actions. Facto atual.
-- Deploy só pelo dono, do Mac mini, pelo Tailscale, direto para a loja, sem staging. Decidido.
+- Deploy só pelo dono, de um dos dois Macs (o Mac mini ou o MacBook Pro, desde 27 nov 2026), pelo Tailscale, direto para a loja, sem staging. Decidido.
 - **Imagens construídas no Mac mini**, sem registo de imagens nem GitHub Actions. Todo o contacto com a internet durante o build é do Mac. **Decidido a 18 out 2026.** Um script de release:
   - recusa avançar com alterações por commitar;
   - corre os testes com um Postgres temporário;
