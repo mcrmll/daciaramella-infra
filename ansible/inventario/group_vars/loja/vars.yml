@@ -1,6 +1,6 @@
 # Versão da app no servidor (D10): a tag do Git, construída com construir.sh --release <tag>.
 # Fazer deploy é mudar esta linha, correr o deploy.yml e commitar só se correu bem.
-app_tag: v0.1.0
+app_tag: v0.2.0
 
 # Imagens de terceiros, fixadas pelo digest e trazidas do Mac pelo infra/scripts/imagens-base.sh (P4, D17).
 # Para atualizar: mudar as versões no script, corrê-lo e copiar para aqui as três linhas que ele mostra.

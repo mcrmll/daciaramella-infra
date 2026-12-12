@@ -292,9 +292,8 @@ O playbook mostrou a lista de bases de dados. Os nomes dizem o que cada uma é:
 
    ```sh
    ssh mciaramella@10.77.0.10
-   cd /opt/daciaramella
-   sudo docker compose ps -a
-   sudo docker compose logs --tail 100 app
+   sudo docker compose -f /opt/daciaramella/compose.yml ps -a
+   sudo docker compose -f /opt/daciaramella/compose.yml logs --tail 100 app
    ```
 
 2. Se a app não arranca por causa da base de dados, há o backup cifrado da noite: na R2, em `teste_loja/` (ou `loja/`), e no volume `daciaramella_backups`. **Para restaurar é precisa a chave privada `age`, que não está no servidor.** O procedimento está no `docs/backup-restauro.md` da app.
@@ -395,12 +394,12 @@ ansible-playbook playbooks/base.yml
 No servidor, pelo SSH (o Termius `loja`, ou `ssh mciaramella@10.77.0.10`):
 
 ```sh
-hostname                      # tem de dizer elitedeskserver; noutra máquina, parar
-cd /opt/daciaramella
-sudo docker compose down -v   # para a app e apaga os volumes: a base de dados, os backups do disco e o caddy_config
-cd /
+hostname      # tem de dizer elitedeskserver; noutra máquina, parar
+sudo docker compose -f /opt/daciaramella/compose.yml down -v   # para a app e apaga os volumes: a base de dados, os backups do disco e o caddy_config
 sudo rm -rf /opt/daciaramella
 ```
+
+A pasta `/opt/daciaramella` é só do root: um `cd` para lá dá «Permission denied» (e `sudo cd` não existe). Por isso o `docker compose` leva o caminho do `compose.yml` com `-f`. Primeiro o `down -v`, que precisa desse ficheiro para encontrar os volumes; só depois o `rm -rf`.
 
 **Nunca no Mac.** No Mac mini, o `down -v` apagaria os volumes da simulação antiga, que não se apagam. O `hostname` da primeira linha está lá para isso.
 
