@@ -1,6 +1,6 @@
 # P10 — Tailscale: os dois Macs chegam ao servidor
 
-Estado: por fazer (plano escrito a 27/11) · Depende de: P2, P6 · Bloqueia: nada · Executa: dono e agente (cada passo diz quem) · Máquinas: Mac mini e MacBook Pro → servidor, e a consola do Tailscale
+Estado: **adiado pelo dono a 12/12** ("o Tailscale vem depois, na fase dele"). Só as chaves dos dois Macs (passo 2 e a tarefa das chaves do passo 3) seguem antes, com a melhoria 10 da app · Depende de: P2, P6 · Bloqueia: nada · Executa: dono e agente (cada passo diz quem) · Máquinas: Mac mini e MacBook Pro → servidor, e a consola do Tailscale
 
 ## Objetivo
 
@@ -56,6 +56,8 @@ PC do balcão e da cozinha ── router ──► 10.77.0.10:443   (como hoje)
   - **A rede da loja fica como reserva.** A regra do `ufw` para `10.77.0.0/24` não sai. Se o Tailscale falhar, o Mac mini, ligado ao router, corre os comandos com `-e ansible_host=10.77.0.10`.
 
 ## O que o `base.yml` ganha (versão 2)
+
+**A 12/12, só a tarefa das chaves ficou no `base.yml`.** As da Tailscale (o `python3-debian`, o repositório, o pacote, o serviço e a regra do `ufw`) saíram e voltam na fase do Tailscale. Estão no commit `ba58ab1`: `git show ba58ab1 -- ansible/playbooks/base.yml`. A chave de assinatura (`ansible/chaves/tailscale-apt.asc`) e a política (`infra/tailscale/`) ficam no Git, à espera.
 
 - **O repositório apt da Tailscale** (`pkgs.tailscale.com`), pelo módulo `deb822_repository`. Tem o Ubuntu 26.04 (`resolute`): confirmado a 27/11.
   - A chave de assinatura está no Git, em `ansible/chaves/tailscale-apt.asc`, e vai dentro do ficheiro `.sources`. Não se descarrega a cada corrida. Impressão digital: `2596 A99E AAB3 3821 893C 0A79 458C A832 957F 5868` (Tailscale Inc.).
@@ -222,3 +224,20 @@ O servidor só aceita chaves, por isso não há password de SSH para guardar: qu
 - Tarefas novas no `base.yml`: as chaves, o `python3-debian`, o repositório, o pacote, o serviço e a regra do `ufw`.
 - A chave de assinatura da Tailscale foi descarregada no Mac (`resolute.asc`, igual ao `resolute.gpg`) e está em `ansible/chaves/tailscale-apt.asc`. A impressão digital é `2596 A99E AAB3 3821 893C 0A79 458C A832 957F 5868`.
 - O `--syntax-check` passou. As coleções no Mac mini são `ansible.posix` 2.2.2 e `community.general` 13.5.0.
+
+**12/12, passo 3.1 (só leituras, autorizado pelo dono):**
+- **Chaves autorizadas:** só uma, a do Mac mini (`SHA256:IEeY…vhQ4`), com o email no comentário.
+- **Pacotes:** o `python3-debian` 1.0.1ubuntu2 já está instalado. O `tailscale` ainda não é conhecido do apt.
+- **`ufw`:** igual ao P2, com uma só regra: `22/tcp ALLOW IN 10.77.0.0/24`.
+
+**12/12, passo 3.3 (`--check --diff`, autorizado pelo dono): `ok=20 changed=3 failed=0 skipped=2`.**
+- Todas as tarefas da versão 1 deram `ok`.
+- **As chaves:** na linha do Mac mini, só muda o comentário (do email para `mac-mini`). A do MacBook Pro é acrescentada.
+- **O repositório da Tailscale** e a **regra do `ufw` na `tailscale0`** dão `changed`.
+- O pacote e o serviço saltam-se em *check mode*, porque o repositório é novo.
+
+**12/12, o dono adiou o P10:** "pq estamos falando de tailscale por agora? não quero misturar as coisas ainda. tailscale vem depois na fase dele."
+- As leituras e o `--check` de cima foram corridos pelo agente por engano: tomou um "ok, qual é o next step agora?" como autorização para continuar o P10. Não mudaram nada no servidor.
+- **Com o OK do dono, as cinco tarefas da Tailscale saíram do `base.yml`.** A das chaves dos dois Macs fica: não depende do Tailscale e serve a D2 da melhoria 10 da app ("os dois Macs com o mesmo poder sobre o servidor"). O `--syntax-check` passou.
+- A melhoria 10 da app (D5 e passo 2 do P3) passa a correr o `base.yml` v2 só com as chaves.
+- Não se sabe se a política nova foi guardada na consola do Tailscale (passo 1.4). Nenhum dos dois casos parte nada: os Macs falam entre si nas duas políticas, e o servidor não está no tailnet. Confirmar quando o P10 voltar.

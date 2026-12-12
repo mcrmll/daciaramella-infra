@@ -4,11 +4,11 @@ O dono pediu a 18/10 um plano em fases testáveis para instalar a app no servido
 - a app deixa de correr nos Macs: o Mac constrói e faz o deploy, e o servidor só corre a app;
 - a app só se acede na rede da loja, pelo nome `app.figaro.local`. Os Macs não acedem à app.
 
-A 27/11, o dono mudou o acesso: os dois Macs (o Mac mini e o MacBook Pro) fazem as mesmas coisas e abrem a app pelo Tailscale ([P10](planos/P10-tailscale.md), D11 e D13).
+A 27/11, o dono mudou o acesso: os dois Macs (o Mac mini e o MacBook Pro) fazem as mesmas coisas e abrem a app pelo Tailscale ([P10](planos/P10-tailscale.md), D11 e D13). A 12/12, adiou o Tailscale para a fase dele: o desenho do P10 fica, e só as chaves dos dois Macs seguem antes, com a melhoria 10 da app.
 
 Esta fase **não é** a "Fase 1: servidor base" do [plano geral](../../Infra%20da%20pizzaria%20contexto%20e%20plano.md). Junta o mínimo da base (Docker, fuso e nome local) ao deploy da Fase 3 do plano geral, para pôr a app a correr cedo. O proxy, a firewall nftables e o restauro a partir da R2 ficam para fases seguintes (ver "Fora desta fase").
 
-**Estado: P1 feito a 18/10 (commit `0bea588`, só a pasta `ansible/`). P2 feito a 23/10: Docker, fuso e pastas no servidor pelo `base.yml`, e a segunda corrida deu `changed=0`. P3 feito a 23/10. P4 feito a 23/10: a `v0.1.0` está construída em `~/daciaramella-releases/`. P5 feito a 23/10: os modelos passaram a validação no servidor. P6 feito a 23/10: instalação, reinício, imagens só do Mac, raiz reposta e recomeçar do zero provados. P7 feito a 23/10: troca com cópia da BD e reposição automática, ensaios E1 a E8 passados; o servidor está na v0.1.0. P8 feito a 23/10: repor-copia.yml e faturacao.yml provados (R1 a R4). P9: o guia está escrito (23/10); o ensaio geral e o fecho foram adiados pelo dono a 25/10, para começar a melhoria 3 da app (`docs/enhancements/enh_3/`). P10 (Tailscale e os dois Macs): plano escrito a 27/11, por fazer.**
+**Estado: P1 feito a 18/10 (commit `0bea588`, só a pasta `ansible/`). P2 feito a 23/10: Docker, fuso e pastas no servidor pelo `base.yml`, e a segunda corrida deu `changed=0`. P3 feito a 23/10. P4 feito a 23/10: a `v0.1.0` está construída em `~/daciaramella-releases/`. P5 feito a 23/10: os modelos passaram a validação no servidor. P6 feito a 23/10: instalação, reinício, imagens só do Mac, raiz reposta e recomeçar do zero provados. P7 feito a 23/10: troca com cópia da BD e reposição automática, ensaios E1 a E8 passados; o servidor está na v0.1.0. P8 feito a 23/10: repor-copia.yml e faturacao.yml provados (R1 a R4). P9: o guia está escrito (23/10); o ensaio geral e o fecho foram adiados pelo dono a 25/10, para começar a melhoria 3 da app (`docs/enhancements/enh_3/`). P10 (Tailscale e os dois Macs): plano escrito a 27/11 e adiado pelo dono a 12/12; só as chaves dos dois Macs seguem, no `base.yml` v2, com a melhoria 10 da app.**
 
 O P1, em resumo. Os quatro passos foram feitos a 18/10:
 - passo 1: a simulação parou, com `docker compose down` sem `-v`;
@@ -93,7 +93,7 @@ Não se reabrem sem ele.
   - Os dois modos foram decididos pelo dono a 23/10 ([P4](planos/P4-release-no-mac.md)).
 - **D11. Nome local `app.figaro.local`**, num registo estático no router da loja ([P3](planos/P3-nome-local.md)).
   - Na loja, os PCs chegam à app pelo router.
-  - ~~Os Macs não acedem: quando for preciso, o dono usa o PC do balcão, por controlo remoto (mais tarde). A exceção é a fase da bancada, em que o Mac mini faz de PC do balcão (Q4).~~ **Mudado pelo dono a 27/11: os dois Macs abrem a app pelo Tailscale** ([P10](planos/P10-tailscale.md)), com uma linha no `/etc/hosts` que aponta o nome para o IP Tailscale do servidor.
+  - ~~Os Macs não acedem: quando for preciso, o dono usa o PC do balcão, por controlo remoto (mais tarde). A exceção é a fase da bancada, em que o Mac mini faz de PC do balcão (Q4).~~ **Mudado pelo dono a 27/11: os dois Macs abrem a app pelo Tailscale, quando ele entrar** ([P10](planos/P10-tailscale.md), adiado a 12/12), com uma linha no `/etc/hosts` que aponta o nome para o IP Tailscale do servidor.
   - Não há DNS público.
   - Mais tarde, o acesso à app vai ser limitado a IPs escolhidos. Isto fica para discutir e não muda o plano agora.
 - **D12. Ansible em `ansible/`, na raiz do repositório.** O agente tinha proposto `infra/ansible/`. O dono mudou a pasta a 18/10, antes de fazer os seus passos do P1, e passou o plano geral para dentro de `infra/`.
@@ -110,7 +110,7 @@ Não se reabrem sem ele.
 
 ### Propostas pelo agente, por confirmar
 
-- **D13. O Tailscale entra nesta fase, no [P10](planos/P10-tailscale.md)** (decidido pelo dono a 27/11; a 18/10 tinha ficado de fora).
+- **D13. O Tailscale fica fora desta fase** (o dono, 18/10 e outra vez a 12/12: "tailscale vem depois na fase dele"). A 27/11 tinha entrado, no [P10](planos/P10-tailscale.md); o desenho fica no P10 para a fase dele:
   - Os dois Macs, o Mac mini e o MacBook Pro, fazem as mesmas coisas: SSH, construir as imagens, Ansible e deploy. Abrem também a app (D11).
   - A política do tailnet: os aparelhos do dono falam todos entre si, e o servidor (`tag:loja`) só escuta, na 22 e na 443. Não abre ligação para nada.
   - O Ansible passa a ligar-se pelo IP Tailscale do servidor. A rede da loja fica como reserva.
@@ -156,10 +156,11 @@ O P4 não depende do servidor. O P5 precisa das tags do P4 e do Docker do P2, pa
 | [P7](planos/P7-deploy-com-rollback.md), deploy com rollback | Cópia da base de dados, reposição automática, ensaios de falha | agente e dono | **feito** (23/10) |
 | [P8](planos/P8-alavancas-depois-de-abrir.md), alavancas | Repor a cópia, voltar à imagem anterior, pausar a faturação | agente e dono | **feito** (23/10) |
 | [P9](planos/P9-guia-e-ensaio-geral.md), guia e ensaio geral | Guia de deploy, lista de verificação, deploy feito só pelo dono | agente e dono | em curso: o guia está escrito (23/10), falta o ensaio geral |
-| [P10](planos/P10-tailscale.md), Tailscale e os dois Macs | Tailscale no servidor (`base.yml` v2), política do tailnet, chaves SSH, MacBook Pro como segundo posto, a app nos Macs, nomes curtos no `~/.ssh/config` e o Termius | dono e agente | por fazer (plano a 27/11) |
+| [P10](planos/P10-tailscale.md), Tailscale e os dois Macs | Tailscale no servidor (`base.yml` v2), política do tailnet, chaves SSH, MacBook Pro como segundo posto, a app nos Macs, nomes curtos no `~/.ssh/config` e o Termius | dono e agente | adiado (12/12); só as chaves seguem, com a melhoria 10 da app |
 
 ## Fora desta fase
 
+- Tailscale (D13), com o desenho do [P10](planos/P10-tailscale.md): a política do tailnet, o MacBook Pro como segundo posto, a app nos Macs e o Ansible pelo Tailscale. Adiado pelo dono a 12/12.
 - Proxy de saída e firewall nftables (Fase 2 do plano geral)
 - `restauro.yml` e restauro completo a partir da R2. O envio dos backups para a R2 entrou nesta fase (Q1).
 - Firewall do router por porta (Fase 4 do plano geral)
