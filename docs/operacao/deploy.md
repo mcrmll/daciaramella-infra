@@ -348,7 +348,7 @@ O `/health` tem de responder `{"ok":true,"db":true}`.
 
 | Comando | Para quê |
 |---|---|
-| `ansible-playbook playbooks/base.yml` | A base do servidor: SSH, firewall, Docker, fuso e pastas. Raramente. |
+| `ansible-playbook playbooks/base.yml` | A base do servidor: SSH, firewall, Docker, fuso, pastas e as chaves dos Macs. Raramente. |
 | `ansible-playbook playbooks/deploy.yml` | Instalar, trocar de versão ou reparar. |
 | `ansible-playbook playbooks/repor-copia.yml` | Voltar atrás com os dados, na noite do deploy. |
 | `ansible-playbook playbooks/faturacao.yml` | Pausar ou retomar a emissão de faturas. |
@@ -357,6 +357,90 @@ O `/health` tem de responder `{"ok":true,"db":true}`.
 | `infra/scripts/guardar-raiz-caddy.sh` | Guardar a raiz do HTTPS no Vault (uma vez, depois da primeira instalação). |
 
 Qualquer `ansible-playbook` aceita `--check --diff` para ver o que faria sem mudar nada.
+
+---
+
+## Instalar do zero
+
+**Quando:** um servidor novo (a loja), ou recomeçar o servidor de testes.
+
+**Apaga tudo o que está no servidor:** a base de dados (com as cópias `rollback_…`), os backups do disco e a configuração. As imagens ficam. Os backups na R2 também ficam (90 dias).
+
+O servidor tem de ter já o Ubuntu e o SSH do Mac a entrar. O `base.yml` confere o netplan pelo endereço MAC deste servidor: numa máquina diferente, recusa, e é preciso acertá-lo antes.
+
+### 1. Antes de começar
+
+- **A versão construída:** `~/daciaramella-releases/daciaramella-<versão>.tar.zst`, e `app_tag: <versão>` no `vars.yml` (secções 1 a 3 do deploy, acima).
+- **A password inicial do admin, no NordPass.** É a `vault_admin_password_inicial` do Vault. Só conta no primeiro arranque, com a base de dados vazia: cria o utilizador `admin`. Se não estiver no NordPass, vê-a no Terminal, fora do VS Code. O comando mostra só essa linha:
+
+  ```sh
+  ansible-vault view inventario/group_vars/loja/vault.yml | grep admin_password_inicial
+  ```
+
+- **Num servidor de testes que já tem a app, se os dados interessarem:** o último backup tem de dizer `"upload":"ok"` (o comando está em "Comandos de consulta").
+
+### 2. A base do servidor
+
+```sh
+ansible-playbook playbooks/base.yml --check --diff
+ansible-playbook playbooks/base.yml
+```
+
+- Na primeira vez com a versão 2, o `--check` mostra as chaves SSH dos dois Macs a entrar no `authorized_keys`. Na do Mac mini, só muda o comentário do fim. Nas vezes seguintes, tudo dá `ok`.
+- Como o `authorized_keys` muda, **mantém uma sessão SSH aberta ao lado** (o Termius `loja`) até ao fim.
+- Correu bem quando acaba com `failed=0`.
+
+### 3. Apagar (só num servidor que já tem a app)
+
+No servidor, pelo SSH (o Termius `loja`, ou `ssh mciaramella@10.77.0.10`):
+
+```sh
+hostname                      # tem de dizer elitedeskserver; noutra máquina, parar
+cd /opt/daciaramella
+sudo docker compose down -v   # para a app e apaga os volumes: a base de dados, os backups do disco e o caddy_config
+cd /
+sudo rm -rf /opt/daciaramella
+```
+
+**Nunca no Mac.** No Mac mini, o `down -v` apagaria os volumes da simulação antiga, que não se apagam. O `hostname` da primeira linha está lá para isso.
+
+### 4. Outra vez a base, para recriar as pastas
+
+```sh
+ansible-playbook playbooks/base.yml
+```
+
+Só as pastas mudam (`changed=1`).
+
+### 5. A instalação
+
+```sh
+ansible-playbook playbooks/deploy.yml --check --diff
+```
+
+A tarefa **"O que vai acontecer"** tem de dizer `Instalação da v…`, com a versão do `vars.yml`. Depois:
+
+```sh
+ansible-playbook playbooks/deploy.yml
+```
+
+- Envia as imagens que faltarem, escreve a configuração e arranca a app. Não faz cópia da base de dados, porque não há nada para guardar.
+- **Correu bem** quando acaba com `failed=0` e a última linha do `deploys.log` diz `instalação v…`:
+
+  ```sh
+  ansible loja -b -a 'tail -1 /opt/daciaramella/deploys.log'
+  ```
+
+- A raiz do HTTPS volta a ser a mesma, porque vem do Vault. Os browsers que já confiavam nela continuam a confiar.
+- A base de dados nova só tem o utilizador `admin`, com a password inicial.
+
+### 6. Configurar a app
+
+No PC do balcão (na bancada, é o Mac mini a fazer de balcão), pelo `docs/instalacao-loja.md` do repositório da app, secção "Configurar a app, por ordem".
+
+### 7. A lista de verificação e o commit
+
+A lista de verificação de sempre (acima), depois da configuração. Se passar, o commit do `vars.yml` (secção 7 do deploy).
 
 ---
 
