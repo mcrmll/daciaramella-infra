@@ -242,4 +242,45 @@ O servidor só aceita chaves, por isso não há password de SSH para guardar: qu
 - A melhoria 10 da app (D5 e passo 2 do P3) passa a correr o `base.yml` v2 só com as chaves.
 - Não se sabe se a política nova foi guardada na consola do Tailscale (passo 1.4). Nenhum dos dois casos parte nada: os Macs falam entre si nas duas políticas, e o servidor não está no tailnet. Confirmar quando o P10 voltar.
 
-**12/12, as chaves no servidor (dono, na instalação do zero da melhoria 10 da app).** O `base.yml` v2, só com a tarefa das chaves (sem o Tailscale), correu a partir do Mac mini depois de o servidor ser apagado, a sério e outra vez. As chaves do Mac mini e do MacBook Pro ficam no `authorized_keys` do `mciaramella`, e o SSH continua a entrar pela rede da bancada. A saída não ficou registada. Quando o P10 voltar, começa no passo 4.
+**12/12, as chaves no servidor (dono, na instalação do zero da melhoria 10 da app).** O `base.yml` v2, só com a tarefa das chaves (sem o Tailscale), correu a partir do Mac mini depois de o servidor ser apagado, a sério e outra vez. As chaves do Mac mini e do MacBook Pro ficam no `authorized_keys` do `mciaramella`, e o SSH continua a entrar pela rede da bancada. A saída não ficou registada. Quando o P10 voltar, começa no passo 3: as tarefas da Tailscale voltam ao `base.yml` (de `ba58ab1`), porque o servidor ainda não tem o pacote nem a regra do `ufw`. Antes, confirmar o passo 1.2 (a política na consola). *Corrigido a 13/12: o registo dizia "no passo 4", por engano do agente.*
+
+**13/12, passo 1.2 confirmado (dono).** A consola do Tailscale (*Access controls* → *Policies*) mostra as duas regras da política nova: `autogroup:member` → `autogroup:self` em todas as portas, e `autogroup:member` → `tag:loja` em `tcp:22` e `tcp:443`. A consola só aceita o `tag:loja` numa regra se ele estiver no `tagOwners`, por isso a política foi guardada inteira.
+
+**13/12, o P10 volta (dono: "chegou a hora de começar a testar a sério o Tailscale").**
+- **Passo 3.2 (agente):** as tarefas da Tailscale voltaram ao `base.yml` (o inverso de `636214e` nesse ficheiro). O
+  `base.yml` ficou igual ao de antes de `636214e`, e o `--syntax-check` passou.
+- **Passo 3.3 (agente, com o "go" do dono): `--check --diff`, `ok=20 changed=2 failed=0 skipped=2`.**
+  - As chaves dos dois Macs e o `python3-debian` dão `ok` (já lá estão desde 12/12).
+  - O repositório da Tailscale e a regra do `ufw` na `tailscale0` dão `changed`.
+  - O pacote e o serviço saltam-se em *check mode*, porque o repositório é novo.
+  - Tudo o resto dá `ok`, como o plano previa.
+- **Passos 3.4 e 3.5 (dono):** o `base.yml` a sério e outra vez, a partir do Mac mini, com uma ligação SSH aberta ao
+  lado. (O `PLAY RECAP` das duas corridas fica por anotar.)
+- **Passo 4 (dono):** `sudo tailscale up --advertise-tags=tag:loja --accept-dns=false` no servidor, com o login no
+  browser: `Success.`. **O IP Tailscale do servidor é `100.119.222.20`.** A impressão digital SSH do servidor, a
+  conferir na primeira ligação pelo IP novo, é `SHA256:lD0cERH71LX5HEurmr/LaJgOiy4PLUV0mYxqZNm4uXY` (ED25519, a do
+  `known_hosts` do Mac mini para `10.77.0.10`).
+- **Achado:** no Mac mini, o Tailscale estava desligado ("Tailscale is stopped"). O CLI é a 1.106.3 e o serviço do
+  Mac a 1.104.7 (só um aviso).
+- **O primeiro SSH pelo Tailscale (dono, 13/12).** O dono tirou o Mac mini da rede da bancada (o cabo desligado,
+  internet pela Wi-Fi de casa), para o teste não ir pela rede local. Ligou o Tailscale no Mac mini, e o
+  `ssh mciaramella@100.119.222.20` entrou. O `tailscale status` do Mac mini mostra o `elitedeskserver` como
+  `tagged-devices`, e o MacBook Pro offline há 9 dias.
+  - **O Termius não ligou,** porque o host guardado aponta para o `10.77.0.10`, que fora da rede da bancada não se
+    alcança. É o passo 8 (`loja` pelo Tailscale, `loja-rede` como reserva).
+- **Passo 7 (dono, 13/12):** no `/etc/hosts` do Mac mini, a linha passou a `100.119.222.20  app.figaro.local`, com o
+  `dscacheutil -flushcache` e o `killall -HUP mDNSResponder` a seguir. Fora da rede da bancada, a app tinha deixado de
+  abrir, porque a linha apontava para o `10.77.0.10`.
+  Depois da troca, o dono abriu `https://app.figaro.local` no Mac mini, fora da rede da bancada: "tudo ok!".
+- **Passo 5 (agente, com o "go" do dono, 13/12):**
+  - o `inventario/loja.yml` passou a `ansible_host: 100.119.222.20`, com a reserva (`-e ansible_host=10.77.0.10`) no
+    comentário;
+  - o comentário do `vault-pass.sh` passou a falar dos dois Macs;
+  - o `known_hosts` do Mac mini já tinha o `100.119.222.20` com a impressão digital certa
+    (`SHA256:lD0c…uXY`), aceite pelo dono no primeiro SSH.
+  - Com o Mac mini fora da rede da bancada: `ansible loja -m ping` dá `pong`, e `ansible loja -b -a whoami` dá `root`.
+- **Passo 8.1 no Mac mini (agente):** o `~/.ssh/config` ganhou `loja` (`100.119.222.20`), `loja-rede` (`10.77.0.10`) e
+  `router` (`admin@10.77.0.1`), com o bloco do `github.com` como estava. O `ssh -G` confirma os três. Falta o Termius
+  (8.2 a 8.4, dono).
+- **Passo 8.2 a 8.4 no Mac mini (dono, 13/12):** o Termius ajustado ("já ajustei o termius!"): o host do servidor pelo
+  `100.119.222.20`. O Mac mini fica completo; falta o MacBook Pro (passos 6 e 8).

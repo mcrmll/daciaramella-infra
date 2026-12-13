@@ -1,6 +1,8 @@
-# Nesta fase, o Ansible liga-se sempre pela rede da loja. O Tailscale fica para depois (D13).
+# O Ansible liga-se ao servidor pelo Tailscale, nos dois Macs (P10, passo 5). O IP Tailscale do servidor só muda se
+# ele sair do tailnet e voltar a entrar (uma reinstalação do Ubuntu); nesse caso, muda aqui e em cada Mac.
+# Reserva, se o Tailscale falhar: com o Mac ligado ao router da loja, juntar -e ansible_host=10.77.0.10 ao comando.
 loja:
   hosts:
     elitedeskserver:
-      ansible_host: 10.77.0.10
+      ansible_host: 100.119.222.20
       ansible_user: mciaramella

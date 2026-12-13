@@ -26,7 +26,7 @@ Aceitação, corrida pelo dono a 18/10:
 ## Como retomar
 
 1. Ler este ficheiro, o [plano geral](../../Infra%20da%20pizzaria%20contexto%20e%20plano.md) e o plano do próximo P.
-2. Próxima ação: o [P10](planos/P10-tailscale.md) (Tailscale), quando o dono o retomar, a partir do passo 4 (as chaves dos dois Macs já estão no servidor). Depois, o fecho da fase (o plano geral e um ponto de situação em `docs/status/`, passo 3 do [P9](planos/P9-guia-e-ensaio-geral.md)). O servidor de testes está na `v0.2.0` desde 12/12 (`Deploy v0.2.0`, `df9ba11`), com os dados restaurados do backup das 04:30 desse dia. As versões `dev` da app continuam a ir com `construir.sh --test` e `-e app_tag=…`.
+2. Próxima ação: o [P10](planos/P10-tailscale.md) (Tailscale), quando o dono o retomar, a partir do passo 3: as tarefas da Tailscale voltam ao `base.yml` (de `ba58ab1`). As chaves dos dois Macs já estão no servidor. Antes, confirmar o passo 1.2 (a política na consola). Depois, o fecho da fase (o plano geral e um ponto de situação em `docs/status/`, passo 3 do [P9](planos/P9-guia-e-ensaio-geral.md)). O servidor de testes está na `v0.2.0` desde 12/12 (`Deploy v0.2.0`, `df9ba11`), com os dados restaurados do backup das 04:30 desse dia. As versões `dev` da app continuam a ir com `construir.sh --test` e `-e app_tag=…`.
 3. Regras do dono (as mesmas do repositório da app):
    - o commit é sempre do dono: nunca `git add`, `commit` ou `push`. No fim de um P, deixar a árvore pronta e propor a mensagem;
    - nada corre contra o servidor sem autorização do dono nessa sessão. Primeiro `--check --diff`, depois a sério;
