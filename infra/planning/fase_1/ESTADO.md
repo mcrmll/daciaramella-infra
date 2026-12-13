@@ -8,7 +8,7 @@ A 27/11, o dono mudou o acesso: os dois Macs (o Mac mini e o MacBook Pro) fazem 
 
 Esta fase **não é** a "Fase 1: servidor base" do [plano geral](../../Infra%20da%20pizzaria%20contexto%20e%20plano.md). Junta o mínimo da base (Docker, fuso e nome local) ao deploy da Fase 3 do plano geral, para pôr a app a correr cedo. O proxy, a firewall nftables e o restauro a partir da R2 ficam para fases seguintes (ver "Fora desta fase").
 
-**Estado: P1 feito a 18/10 (commit `0bea588`, só a pasta `ansible/`). P2 feito a 23/10: Docker, fuso e pastas no servidor pelo `base.yml`, e a segunda corrida deu `changed=0`. P3 feito a 23/10. P4 feito a 23/10: a `v0.1.0` está construída em `~/daciaramella-releases/`. P5 feito a 23/10: os modelos passaram a validação no servidor. P6 feito a 23/10: instalação, reinício, imagens só do Mac, raiz reposta e recomeçar do zero provados. P7 feito a 23/10: troca com cópia da BD e reposição automática, ensaios E1 a E8 passados; o servidor está na v0.1.0. P8 feito a 23/10: repor-copia.yml e faturacao.yml provados (R1 a R4). P9: o guia está escrito (23/10); o ensaio geral e o fecho foram adiados pelo dono a 25/10, para começar a melhoria 3 da app (`docs/enhancements/enh_3/`). P10 (Tailscale e os dois Macs): plano escrito a 27/11 e adiado pelo dono a 12/12; só as chaves dos dois Macs seguem, no `base.yml` v2, com a melhoria 10 da app.**
+**Estado: P1 feito a 18/10 (commit `0bea588`, só a pasta `ansible/`). P2 feito a 23/10: Docker, fuso e pastas no servidor pelo `base.yml`, e a segunda corrida deu `changed=0`. P3 feito a 23/10. P4 feito a 23/10: a `v0.1.0` está construída em `~/daciaramella-releases/`. P5 feito a 23/10: os modelos passaram a validação no servidor. P6 feito a 23/10: instalação, reinício, imagens só do Mac, raiz reposta e recomeçar do zero provados. P7 feito a 23/10: troca com cópia da BD e reposição automática, ensaios E1 a E8 passados; o servidor está na v0.1.0. P8 feito a 23/10: repor-copia.yml e faturacao.yml provados (R1 a R4). P9 feito a 12/12: o guia está escrito desde 23/10, e o ensaio geral foi o dia da melhoria 10 da app. O dono apagou o servidor de testes, instalou-o do zero com a `v0.2.0` pelo guia (a partir do Mac mini, com o agente a guiar) e restaurou lá o backup das 04:30 desse dia, decifrado no Mac. P10 (Tailscale e os dois Macs): plano escrito a 27/11 e adiado pelo dono a 12/12; as chaves dos dois Macs entraram a 12/12, com o `base.yml` v2. Falta o fecho da fase (o plano geral e um ponto de situação em `docs/status/`), que fica para depois do P10.**
 
 O P1, em resumo. Os quatro passos foram feitos a 18/10:
 - passo 1: a simulação parou, com `docker compose down` sem `-v`;
@@ -26,7 +26,7 @@ Aceitação, corrida pelo dono a 18/10:
 ## Como retomar
 
 1. Ler este ficheiro, o [plano geral](../../Infra%20da%20pizzaria%20contexto%20e%20plano.md) e o plano do próximo P.
-2. Próxima ação (adiada pelo dono a 25/10): o dono volta a configurar a app (o teste d do P6 apagou os dados de teste), confirma o R4 de ponta a ponta e faz o ensaio geral do [P9](planos/P9-guia-e-ensaio-geral.md) com o [guia de deploy](../../../docs/operacao/deploy.md). Entretanto, o servidor de testes recebe as versões `dev` da melhoria 3 da app, com `construir.sh --test` e `-e app_tag=…`. O ensaio pode ser a versão da `main` que fechar essa melhoria.
+2. Próxima ação: o [P10](planos/P10-tailscale.md) (Tailscale), quando o dono o retomar, a partir do passo 4 (as chaves dos dois Macs já estão no servidor). Depois, o fecho da fase (o plano geral e um ponto de situação em `docs/status/`, passo 3 do [P9](planos/P9-guia-e-ensaio-geral.md)). O servidor de testes está na `v0.2.0` desde 12/12 (`Deploy v0.2.0`, `df9ba11`), com os dados restaurados do backup das 04:30 desse dia. As versões `dev` da app continuam a ir com `construir.sh --test` e `-e app_tag=…`.
 3. Regras do dono (as mesmas do repositório da app):
    - o commit é sempre do dono: nunca `git add`, `commit` ou `push`. No fim de um P, deixar a árvore pronta e propor a mensagem;
    - nada corre contra o servidor sem autorização do dono nessa sessão. Primeiro `--check --diff`, depois a sério;
@@ -155,14 +155,14 @@ O P4 não depende do servidor. O P5 precisa das tags do P4 e do Docker do P2, pa
 | [P6](planos/P6-primeira-instalacao.md), primeira instalação | `deploy.yml` em modo instalação, HTTPS, raiz do Caddy no Vault | agente e dono | **feito** (23/10) |
 | [P7](planos/P7-deploy-com-rollback.md), deploy com rollback | Cópia da base de dados, reposição automática, ensaios de falha | agente e dono | **feito** (23/10) |
 | [P8](planos/P8-alavancas-depois-de-abrir.md), alavancas | Repor a cópia, voltar à imagem anterior, pausar a faturação | agente e dono | **feito** (23/10) |
-| [P9](planos/P9-guia-e-ensaio-geral.md), guia e ensaio geral | Guia de deploy, lista de verificação, deploy feito só pelo dono | agente e dono | em curso: o guia está escrito (23/10), falta o ensaio geral |
-| [P10](planos/P10-tailscale.md), Tailscale e os dois Macs | Tailscale no servidor (`base.yml` v2), política do tailnet, chaves SSH, MacBook Pro como segundo posto, a app nos Macs, nomes curtos no `~/.ssh/config` e o Termius | dono e agente | adiado (12/12); só as chaves seguem, com a melhoria 10 da app |
+| [P9](planos/P9-guia-e-ensaio-geral.md), guia e ensaio geral | Guia de deploy, lista de verificação, deploy feito só pelo dono | agente e dono | **feito** (12/12: a instalação do zero da `v0.2.0` e o restauro, com a melhoria 10 da app) |
+| [P10](planos/P10-tailscale.md), Tailscale e os dois Macs | Tailscale no servidor (`base.yml` v2), política do tailnet, chaves SSH, MacBook Pro como segundo posto, a app nos Macs, nomes curtos no `~/.ssh/config` e o Termius | dono e agente | adiado (12/12); as chaves dos dois Macs entraram a 12/12 (`base.yml` v2) |
 
 ## Fora desta fase
 
 - Tailscale (D13), com o desenho do [P10](planos/P10-tailscale.md): a política do tailnet, o MacBook Pro como segundo posto, a app nos Macs e o Ansible pelo Tailscale. Adiado pelo dono a 12/12.
 - Proxy de saída e firewall nftables (Fase 2 do plano geral)
-- `restauro.yml` e restauro completo a partir da R2. O envio dos backups para a R2 entrou nesta fase (Q1).
+- O `restauro.yml` (o restauro no servidor sem passos à mão). O envio dos backups para a R2 entrou nesta fase (Q1), e o restauro no servidor a partir de um Mac está à mão no guia de deploy desde 12/12 (melhoria 10 da app).
 - Firewall do router por porta (Fase 4 do plano geral)
 - O resto da base: chrony só para o router, espelho fixo do apt, MOTD e avisos do Ubuntu Pro, `snapd`, `open-vm-tools` e `smartd`
 - O grupo `lxd` do `mciaramella` e o `lxd-installer`, um atalho para root sem password achado no P2. O dono deixou-o para depois a 23/10.
@@ -183,4 +183,11 @@ O P4 não depende do servidor. O P5 precisa das tags do P4 e do Docker do P2, pa
   as versões da app com o P5 conhecem esse rolo; numa anterior, o programa das etiquetas não arranca, e a troca falha e
   volta sozinha (usar `-e etiquetas_rolo=62red`). O plano é o `docs/enhancements/enh_7/planos/P5-rolo-29mm.md` do
   repositório da app.
-
+- **2026-12-12, melhoria 10 da app (o servidor do zero e o backup provado):**
+  - **o `loop.sh` do serviço `backup`** volta a tentar de 5 em 5 minutos até às 06:00 quando o backup falha. Vai na
+    imagem `daciaramella/backup` a partir da `v0.2.0`; o compose não muda.
+  - **O guia de deploy** ganhou "Instalar do zero" (`e76803b`) e "Restaurar um backup no servidor, a partir de um Mac".
+    O `cd /opt/daciaramella` saiu de todos os comandos: a pasta é só do root (`0750`), por isso o `docker compose`
+    leva `-f /opt/daciaramella/compose.yml` (`df9ba11`).
+  - **O servidor de testes foi instalado do zero** com a `v0.2.0`, e o backup das 04:30 restaurado por cima.
+  - O plano é o `docs/enhancements/enh_10/` do repositório da app.

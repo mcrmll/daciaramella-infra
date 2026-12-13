@@ -241,3 +241,5 @@ O servidor só aceita chaves, por isso não há password de SSH para guardar: qu
 - **Com o OK do dono, as cinco tarefas da Tailscale saíram do `base.yml`.** A das chaves dos dois Macs fica: não depende do Tailscale e serve a D2 da melhoria 10 da app ("os dois Macs com o mesmo poder sobre o servidor"). O `--syntax-check` passou.
 - A melhoria 10 da app (D5 e passo 2 do P3) passa a correr o `base.yml` v2 só com as chaves.
 - Não se sabe se a política nova foi guardada na consola do Tailscale (passo 1.4). Nenhum dos dois casos parte nada: os Macs falam entre si nas duas políticas, e o servidor não está no tailnet. Confirmar quando o P10 voltar.
+
+**12/12, as chaves no servidor (dono, na instalação do zero da melhoria 10 da app).** O `base.yml` v2, só com a tarefa das chaves (sem o Tailscale), correu a partir do Mac mini depois de o servidor ser apagado, a sério e outra vez. As chaves do Mac mini e do MacBook Pro ficam no `authorized_keys` do `mciaramella`, e o SSH continua a entrar pela rede da bancada. A saída não ficou registada. Quando o P10 voltar, começa no passo 4.

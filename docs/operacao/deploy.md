@@ -296,7 +296,7 @@ O playbook mostrou a lista de bases de dados. Os nomes dizem o que cada uma é:
    sudo docker compose -f /opt/daciaramella/compose.yml logs --tail 100 app
    ```
 
-2. Se a app não arranca por causa da base de dados, há o backup cifrado da noite: na R2, em `teste_loja/` (ou `loja/`), e no volume `daciaramella_backups`. **Para restaurar é precisa a chave privada `age`, que não está no servidor.** O procedimento está no `docs/backup-restauro.md` da app.
+2. Se a app não arranca por causa da base de dados, há o backup cifrado da noite: na R2, em `teste_loja/` (ou `loja/`), e no volume `daciaramella_backups`. **Para restaurar é precisa a chave privada `age`, que não está no servidor.** O procedimento é "Restaurar um backup no servidor, a partir de um Mac" (abaixo).
 3. Antes de mexer em bases de dados à mão, para e pede ajuda. Uma reposição mal feita pode apagar dados.
 
 ---
@@ -437,9 +437,126 @@ ansible-playbook playbooks/deploy.yml
 
 No PC do balcão (na bancada, é o Mac mini a fazer de balcão), pelo `docs/instalacao-loja.md` do repositório da app, secção "Configurar a app, por ordem".
 
+**Para recuperar os dados de antes** (um servidor perdido, ou o de testes recomeçado com os dados de sempre), em vez de configurar: "Restaurar um backup no servidor, a partir de um Mac" (abaixo). Volta tudo, incluindo as contas e a configuração.
+
 ### 7. A lista de verificação e o commit
 
 A lista de verificação de sempre (acima), depois da configuração. Se passar, o commit do `vars.yml` (secção 7 do deploy).
+
+---
+
+## Restaurar um backup no servidor, a partir de um Mac
+
+**Quando:** a base de dados do servidor perdeu-se ou estragou-se, ou depois de "Instalar do zero", para ter os dados de volta.
+
+**Substitui todos os dados do servidor pelos do backup.** As vendas feitas depois desse backup perdem-se. Em modo real, ainda não: o procedimento para depois da ativação fica com a contabilista (`docs/backup-restauro.md` da app, "Depois de um restauro").
+
+**A chave privada nunca vai para o servidor.** O Mac descarrega o backup da R2 e decifra-o. O servidor só recebe o ficheiro decifrado, que tem o mesmo que a base de dados vai ter, e apaga-o no fim.
+
+Ensaiado a 12/12/2026 no servidor de testes (melhoria 10 da app), logo depois de uma instalação do zero, com o backup das 04:30 desse dia. A pausa da emissão (passos 4 e 8) entrou no guia depois do ensaio.
+
+**O que é preciso no Mac:**
+- o Docker Desktop a correr e o repositório da app;
+- a imagem das ferramentas, `figaro-drill:local`. O `ops/drill-restauro.sh` constrói-a; sem ela, na raiz do repositório da app, `docker build -f ops/backup/Dockerfile -t figaro-drill:local .`;
+- a secção `[r2]` no `ops/rclone/rclone.conf` da app (`docs/backup-restauro.md`);
+- a chave privada `age`, no NordPass.
+
+Tudo no Terminal, **fora do VS Code** (a chave passa por ele).
+
+### 1. Escolher o backup (no Mac, na raiz do repositório da app)
+
+```sh
+cd ~/business/da_ciaramella/system/daciaramella-system
+docker run --rm -v "$PWD/ops/rclone:/config/rclone:ro" --entrypoint rclone figaro-drill:local \
+  --config /config/rclone/rclone.conf lsl r2:daciaramella-backups/teste_loja | sort -k4 | tail -6
+```
+
+- Na loja, `loja` em vez de `teste_loja` (o `rclone_remote` do `vars.yml`).
+- O nome tem a data e a hora: `daciaramella-AAAA-MM-DD_HHMMSS.dump.age`. Escolhe o último **com dados**. Um backup feito numa instalação acabada de fazer está vazio e é muito mais pequeno do que os outros.
+
+### 2. Descarregar e decifrar (no Mac)
+
+Troca `<NOME>` pelo nome escolhido:
+
+```sh
+umask 077
+mkdir tmp/restauro
+docker run --rm -v "$PWD/ops/rclone:/config/rclone:ro" -v "$PWD/tmp/restauro:/r" --entrypoint rclone figaro-drill:local \
+  --config /config/rclone/rclone.conf copyto r2:daciaramella-backups/teste_loja/<NOME> /r/backup.dump.age
+```
+
+A chave: copia do NordPass só a linha `AGE-SECRET-KEY-1…`, cola-a quando aparecer o pedido e carrega Enter. Não aparece no ecrã. O comando é do `zsh`, a shell do Terminal do Mac.
+
+```sh
+read -rs "CHAVE?Cola a linha AGE-SECRET-KEY-1… e carrega Enter: "; print -r -- "${CHAVE//[[:space:]]/}" > tmp/restauro/age.key; unset CHAVE; echo
+docker run --rm -v "$PWD/tmp/restauro:/r" --entrypoint age figaro-drill:local \
+  -d -i /r/age.key -o /r/backup.dump /r/backup.dump.age; rm -f tmp/restauro/age.key
+ls -l tmp/restauro
+head -c 5 tmp/restauro/backup.dump; echo
+```
+
+- **Correu bem** quando o `ls` mostra `backup.dump.age` e `backup.dump`, sem a `age.key`, e o `head` mostra `PGDMP`.
+- `no identity matched any of the recipients`: a chave não é a do par do servidor. **Para aqui**; não se mexe no servidor.
+
+### 3. Enviar para o servidor (na pasta `ansible/`)
+
+```sh
+cd ~/business/da_ciaramella/infra/daciaramella-infra/ansible
+ansible loja -b -m copy -a "src=$HOME/business/da_ciaramella/system/daciaramella-system/tmp/restauro/backup.dump dest=/root/restauro.dump mode=0600"
+```
+
+Tem de dar `CHANGED`.
+
+### 4. Pausar a emissão de faturas
+
+```sh
+ansible-playbook playbooks/faturacao.yml -e faturacao_emissao_ativa=0
+```
+
+Recria a app com a emissão desligada. Assim, as faturas em fila no backup não saem antes de se ver a Moloni (passo 7). O `-e` não mexe no `vars.yml`.
+
+### 5. Parar a app, restaurar e contar
+
+```sh
+ansible loja -b -a 'docker compose -f /opt/daciaramella/compose.yml stop app'
+ansible loja -b -m shell -a 'docker compose -f /opt/daciaramella/compose.yml exec -T postgres pg_restore --clean --if-exists --no-owner -U daciaramella -d daciaramella < /root/restauro.dump'
+ansible loja -b -a "docker compose -f /opt/daciaramella/compose.yml exec -T postgres psql -U daciaramella -d daciaramella -tAc \"select 'comandas: ' || count(*) from comandas union all select 'utilizadores: ' || count(*) from utilizadores union all select 'tarefas de faturação: ' || count(*) from outbox_faturas\""
+```
+
+- O `pg_restore` tem de dar `CHANGED` e `rc=0`, sem mensagens de erro.
+- As contagens passam a ser as do backup. No ensaio de 12/12: 83 comandas, 1 utilizador e 64 tarefas de faturação.
+
+### 6. Arrancar a app
+
+```sh
+ansible loja -b -a 'docker compose -f /opt/daciaramella/compose.yml start app'
+ansible loja -b -a 'docker compose -f /opt/daciaramella/compose.yml ps'
+```
+
+A `app` aparece `Up`, primeiro com `health: starting` e depois `healthy`. A emissão continua desligada.
+
+### 7. Ver no browser
+
+- Entra com as contas **do backup**, com as senhas dessa altura. A password inicial do Vault já não conta. Senha do admin perdida: o `repor-admin` (`docs/instalacao-loja.md` da app).
+- **Sistema → Moloni:** a ligação está viva. Se não estiver, entra outra vez.
+- **Gestão:** os pedidos e as faturas do backup. A **cozinha** abre sem pedir o token outra vez.
+
+### 8. Voltar a ligar a emissão
+
+```sh
+ansible-playbook playbooks/faturacao.yml
+```
+
+Volta ao `1` do `vars.yml`. As faturas em fila procuram o documento na Moloni pela referência antes de o criar, por isso as que já tinham saído não se repetem.
+
+### 9. Apagar o ficheiro decifrado, nos dois lados
+
+```sh
+ansible loja -b -m file -a 'path=/root/restauro.dump state=absent'
+rm -rf ~/business/da_ciaramella/system/daciaramella-system/tmp/restauro
+```
+
+O primeiro tem de dar `CHANGED`. Depois, `clear` e fechar o separador do Terminal.
 
 ---
 
