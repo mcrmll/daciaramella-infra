@@ -284,3 +284,24 @@ O servidor só aceita chaves, por isso não há password de SSH para guardar: qu
   (8.2 a 8.4, dono).
 - **Passo 8.2 a 8.4 no Mac mini (dono, 13/12):** o Termius ajustado ("já ajustei o termius!"): o host do servidor pelo
   `100.119.222.20`. O Mac mini fica completo; falta o MacBook Pro (passos 6 e 8).
+- **Passos 6 e 8.1 no MacBook Pro (agente, a pedido do dono, 13/12):**
+  - o Tailscale estava parado, como no Mac mini; o `tailscale up` ligou-o. O MacBook Pro é o `100.92.252.109` e vê o
+    `elitedeskserver` e o Mac mini;
+  - a impressão digital do servidor pelo `100.119.222.20` é a de cima (`SHA256:lD0c…uXY`). Entrou no `known_hosts`
+    para o `100.119.222.20` e o `10.77.0.10`;
+  - o `~/.ssh/config` ganhou o `loja`, o `loja-rede` e o `router`, iguais aos do Mac mini (cópia do antigo em
+    `~/.ssh/config.bak-2026-12-13`). O `ssh loja` entra no servidor;
+  - **6.1:** os repositórios estão em `~/projects/da_ciaramella`, e não em `~/business/da_ciaramella`. Em vez de os
+    mudar de pasta, ficou uma ligação simbólica `~/business/da_ciaramella → ~/projects/da_ciaramella`, que é o caminho
+    que o `construir.sh` espera;
+  - **6.2:** `brew install ansible`: `ansible` 15.1.0, `ansible-core` 2.22.1, `community.docker` 5.4.1. O Mac mini
+    tinha a 14.5.0 a 18/10: falta o `brew upgrade ansible` lá. O `zstd` já estava instalado;
+  - **6.3:** o `docker buildx ls` mostra `linux/amd64`;
+  - **6.5:** a raiz do Caddy (`Caddy Local Authority - 2026 ECC Root`) já estava no Porta-chaves (Sistema), de
+    confiança, e valida a cadeia que o servidor serve no `100.119.222.20:443`.
+  - **6.4 e 6.6 (dono):** a password do Vault no Porta-chaves (início de sessão; não passa pelas Chaves do iCloud,
+    por isso não vinha do Mac mini) e a linha `100.119.222.20  app.figaro.local` no `/etc/hosts`.
+  - **Aceitação no MacBook Pro (agente):** os dois ficheiros do Vault abrem, o `ansible loja -m ping` dá `pong`, o
+    `ansible loja -b -a whoami` dá `root`, e o `curl https://app.figaro.local/health` dá `{"ok":true,"db":true}`.
+  - Faltam: o `brew upgrade ansible` no Mac mini, o Termius no MacBook Pro (8.2 a 8.4) e o resto da aceitação (o
+    deploy a partir do MacBook Pro e o ensaio no 5G).
